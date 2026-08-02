@@ -414,10 +414,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: _MetricCard(
             colors: colors,
             label: 'Revenue',
-            value: '₹${_amtFmt.format(summary.grossRevenue)}',
+            value: '₹${_amtFmt.format(summary.revenue)}',
             icon: Icons.trending_up_rounded,
             color: colors.success,
-            hint: 'Gross',
+            hint: 'Net',
           ),
         ),
         const SizedBox(width: 10),

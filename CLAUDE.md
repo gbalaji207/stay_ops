@@ -369,12 +369,14 @@ Financial metrics screen at `/dashboard`. Not visible in staff bottom nav; route
 1. `fetchDashboardGroups(range, roomId?)` — `booking_groups` where `check_in` ∈ range. Revenue belongs to stay start date.
 2. `fetchOccupiedRoomDays(range, roomId?)` — distinct `(room_id, booking_date)` pairs from `booking_days` (deduped client-side via `Set`).
 
-`DashboardCubit.load(...)` aggregates entirely client-side:
+`DashboardCubit.load(...)` aggregates entirely client-side. **Revenue, ADR, RevPAR, and the Source breakdown are all net of commission and TDS/TCS** (`netAmount`, not `totalAmount`) — same basis as Payments Collected/Pending Receivables/Destination breakdown, so every figure on the dashboard reflects what the property actually earns/collects, not the OTA gross sticker price:
 - **Occupancy %** = occupied room-days / (rooms × days in period) × 100
-- **ADR** = gross revenue / total room nights sold (day-use counts as 1 night)
-- **RevPAR** = gross revenue / available room-days; when room filter applied, denominator = 1 × days
+- **Revenue** = sum of `netAmount` for groups in range
+- **ADR** = net revenue / total room nights sold (day-use counts as 1 night)
+- **RevPAR** = net revenue / available room-days; when room filter applied, denominator = 1 × days
 - **Payments Collected** = sum of `actual_payment_amount ?? netAmount` where `payment_received = true`
 - **Pending Receivables** = sum of `netAmount` where `payment_received = false`
+- Source breakdown revenue = sum of `netAmount` per source. Destination breakdown = sum of collected (`actual_payment_amount ?? netAmount`) per destination, only where payment received.
 - Source/destination breakdowns use `Map<id, Set<groupId>>` for unique booking counts, sorted by revenue desc with "Not specified" last
 
 ### BlocProvider initialisation pattern

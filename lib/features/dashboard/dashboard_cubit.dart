@@ -45,8 +45,8 @@ class DashboardCubit extends Cubit<DashboardState> {
           ? (occupiedRoomDays / availableRoomDays) * 100
           : 0.0;
 
-      // Revenue aggregation
-      double grossRevenue = 0;
+      // Revenue aggregation (net of commission and TDS/TCS)
+      double revenue = 0;
       double pendingReceivables = 0;
       double paymentsCollected = 0;
       int totalNights = 0;
@@ -60,7 +60,7 @@ class DashboardCubit extends Cubit<DashboardState> {
       final destGroupIds = <String, Set<String>>{};
 
       for (final BookingGroup g in groups) {
-        grossRevenue += g.totalAmount;
+        revenue += g.netAmount;
         if (!g.paymentReceived) {
           pendingReceivables += g.netAmount;
         } else {
@@ -73,7 +73,7 @@ class DashboardCubit extends Cubit<DashboardState> {
 
         // Source breakdown
         final srcKey = g.bookingSourceId ?? '__none__';
-        sourceRevenue[srcKey] = (sourceRevenue[srcKey] ?? 0) + g.totalAmount;
+        sourceRevenue[srcKey] = (sourceRevenue[srcKey] ?? 0) + g.netAmount;
         sourceGroupIds.putIfAbsent(srcKey, () => {}).add(g.id);
 
         // Destination breakdown (only where payment received)
@@ -85,12 +85,12 @@ class DashboardCubit extends Cubit<DashboardState> {
         }
       }
 
-      // ADR = gross revenue / total room nights sold
-      final adr = totalNights > 0 ? grossRevenue / totalNights : 0.0;
+      // ADR = net revenue / total room nights sold
+      final adr = totalNights > 0 ? revenue / totalNights : 0.0;
 
-      // RevPAR = gross revenue / total available room-days
+      // RevPAR = net revenue / total available room-days
       final revpar =
-          availableRoomDays > 0 ? grossRevenue / availableRoomDays : 0.0;
+          availableRoomDays > 0 ? revenue / availableRoomDays : 0.0;
 
       // Build source list sorted by revenue desc, "Not specified" last
       final bySource = sourceRevenue.entries.map((e) {
@@ -132,7 +132,7 @@ class DashboardCubit extends Cubit<DashboardState> {
         selectedRoomId: roomId,
         summary: DashboardSummary(
           occupancyPct: double.parse(occupancyPct.toStringAsFixed(1)),
-          grossRevenue: grossRevenue,
+          revenue: revenue,
           pendingReceivables: pendingReceivables,
           totalBookings: groups.length,
           paymentsCollected: paymentsCollected,
