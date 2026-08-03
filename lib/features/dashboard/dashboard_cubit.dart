@@ -34,9 +34,12 @@ class DashboardCubit extends Cubit<DashboardState> {
           _repository.fetchDashboardGroups(range, roomId: roomId);
       final occupiedFuture =
           _repository.fetchOccupiedRoomDays(range, roomId: roomId);
+      final revenueRowsFuture =
+          _repository.fetchRevenueRows(range, roomId: roomId);
 
       final groups = await groupsFuture;
       final occupiedRoomDays = await occupiedFuture;
+      final revenueRows = await revenueRowsFuture;
 
       if (isClosed) return;
 
@@ -45,45 +48,49 @@ class DashboardCubit extends Cubit<DashboardState> {
           ? (occupiedRoomDays / availableRoomDays) * 100
           : 0.0;
 
-      // Revenue aggregation (net of commission and TDS/TCS)
-      double revenue = 0;
+      // Payment aggregation — still attributed to the booking's check-in
+      // date/group, since payment status is a whole-group cash event with
+      // no per-night split.
       double pendingReceivables = 0;
       double paymentsCollected = 0;
-      int totalNights = 0;
-
-      // Source: sourceId → revenue & unique group ids
-      final sourceRevenue = <String, double>{};
-      final sourceGroupIds = <String, Set<String>>{};
 
       // Destination: destId → collected revenue & unique group ids
       final destRevenue = <String, double>{};
       final destGroupIds = <String, Set<String>>{};
 
       for (final BookingGroup g in groups) {
-        revenue += g.netAmount;
         if (!g.paymentReceived) {
           pendingReceivables += g.netAmount;
         } else {
           paymentsCollected += g.actualPaymentAmount ?? g.netAmount;
-        }
 
-        // Nights for ADR (day-use = 1)
-        final nights = g.nights > 0 ? g.nights : 1;
-        totalNights += nights;
-
-        // Source breakdown
-        final srcKey = g.bookingSourceId ?? '__none__';
-        sourceRevenue[srcKey] = (sourceRevenue[srcKey] ?? 0) + g.netAmount;
-        sourceGroupIds.putIfAbsent(srcKey, () => {}).add(g.id);
-
-        // Destination breakdown (only where payment received)
-        if (g.paymentReceived) {
+          // Destination breakdown (only where payment received)
           final dstKey = g.paymentDestinationId ?? '__none__';
           final collected = g.actualPaymentAmount ?? g.netAmount;
           destRevenue[dstKey] = (destRevenue[dstKey] ?? 0) + collected;
           destGroupIds.putIfAbsent(dstKey, () => {}).add(g.id);
         }
       }
+
+      // Revenue aggregation — per-night (booking_days), so revenue lands on
+      // the nights it was actually earned rather than the check-in date.
+      double revenue = 0;
+      final sourceRevenue = <String, double>{};
+      final sourceGroupIds = <String, Set<String>>{};
+      final bookingGroupIdsInPeriod = <String>{};
+
+      for (final row in revenueRows) {
+        revenue += row.amount;
+        bookingGroupIdsInPeriod.add(row.bookingGroupId);
+
+        final srcKey = row.bookingSourceId ?? '__none__';
+        sourceRevenue[srcKey] = (sourceRevenue[srcKey] ?? 0) + row.amount;
+        sourceGroupIds.putIfAbsent(srcKey, () => {}).add(row.bookingGroupId);
+      }
+
+      // Nights sold in period = one per booking_days row (day-use rows
+      // count as 1 each already, since each is a separate row).
+      final totalNights = revenueRows.length;
 
       // ADR = net revenue / total room nights sold
       final adr = totalNights > 0 ? revenue / totalNights : 0.0;
@@ -134,7 +141,7 @@ class DashboardCubit extends Cubit<DashboardState> {
           occupancyPct: double.parse(occupancyPct.toStringAsFixed(1)),
           revenue: revenue,
           pendingReceivables: pendingReceivables,
-          totalBookings: groups.length,
+          totalBookings: bookingGroupIdsInPeriod.length,
           paymentsCollected: paymentsCollected,
           adr: adr,
           revpar: revpar,
