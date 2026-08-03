@@ -438,6 +438,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildRevenueSummary(DashboardSummary summary, AppColors colors) {
     final rows = [
       ('Total Bookings', '${summary.totalBookings}'),
+      ('Total Nights', '${summary.totalNights}'),
       (
         'Payments Collected',
         '₹${_amtFmt.format(summary.paymentsCollected)}'

@@ -36,6 +36,7 @@ class DashboardSummary extends Equatable {
     required this.revenue,
     required this.pendingReceivables,
     required this.totalBookings,
+    required this.totalNights,
     required this.paymentsCollected,
     required this.adr,
     required this.revpar,
@@ -49,6 +50,9 @@ class DashboardSummary extends Equatable {
   final double revenue;
   final double pendingReceivables;
   final int totalBookings;
+
+  /// Total room nights sold in the period (one per booking_days row).
+  final int totalNights;
   final double paymentsCollected;
 
   /// Average Daily Rate = net revenue / total room nights sold
@@ -66,6 +70,7 @@ class DashboardSummary extends Equatable {
         revenue,
         pendingReceivables,
         totalBookings,
+        totalNights,
         paymentsCollected,
         adr,
         revpar,

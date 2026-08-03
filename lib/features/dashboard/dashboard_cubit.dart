@@ -142,6 +142,7 @@ class DashboardCubit extends Cubit<DashboardState> {
           revenue: revenue,
           pendingReceivables: pendingReceivables,
           totalBookings: bookingGroupIdsInPeriod.length,
+          totalNights: totalNights,
           paymentsCollected: paymentsCollected,
           adr: adr,
           revpar: revpar,
