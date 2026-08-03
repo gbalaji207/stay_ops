@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../shared/models/booking_source.dart';
 import '../../shared/models/booking_type.dart';
+import '../../shared/models/expense_category.dart';
 import '../../shared/models/payment_destination.dart';
 import '../../shared/models/room.dart';
 import '../config/config_cubit.dart';
@@ -26,6 +27,7 @@ class SettingsCubit extends Cubit<SettingsState> {
         _repository.fetchAllBookingTypes(),
         _repository.fetchAllBookingSources(),
         _repository.fetchAllPaymentDestinations(),
+        _repository.fetchAllExpenseCategories(),
       ]);
       emit(SettingsLoaded(
         propertyName: results[0] as String,
@@ -33,6 +35,7 @@ class SettingsCubit extends Cubit<SettingsState> {
         bookingTypes: results[2] as List<BookingType>,
         bookingSources: results[3] as List<BookingSource>,
         paymentDestinations: results[4] as List<PaymentDestination>,
+        expenseCategories: results[5] as List<ExpenseCategory>,
       ));
     } catch (e) {
       emit(SettingsError(e.toString()));
@@ -146,6 +149,31 @@ class SettingsCubit extends Cubit<SettingsState> {
     required bool isActive,
   }) async {
     await _repository.setPaymentDestinationActive(id, isActive: isActive);
+    await _reloadAfterWrite();
+  }
+
+  // ── Expense categories ─────────────────────────────────────────────────────
+
+  Future<void> addExpenseCategory(String name) async {
+    final state = this.state;
+    if (state is! SettingsLoaded) return;
+    final nextOrder = state.expenseCategories.isEmpty
+        ? 1
+        : state.expenseCategories.last.sortOrder + 1;
+    await _repository.addExpenseCategory(name, nextOrder);
+    await _reloadAfterWrite();
+  }
+
+  Future<void> updateExpenseCategory(String id, String name) async {
+    await _repository.updateExpenseCategory(id, name);
+    await _reloadAfterWrite();
+  }
+
+  Future<void> setExpenseCategoryActive(
+    String id, {
+    required bool isActive,
+  }) async {
+    await _repository.setExpenseCategoryActive(id, isActive: isActive);
     await _reloadAfterWrite();
   }
 }

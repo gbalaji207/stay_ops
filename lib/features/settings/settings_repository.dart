@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants.dart';
 import '../../shared/models/booking_source.dart';
 import '../../shared/models/booking_type.dart';
+import '../../shared/models/expense_category.dart';
 import '../../shared/models/payment_destination.dart';
 import '../../shared/models/room.dart';
 
@@ -59,6 +60,17 @@ class SettingsRepository {
         .order('sort_order', ascending: true);
     return (response as List)
         .map((e) => PaymentDestination.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<List<ExpenseCategory>> fetchAllExpenseCategories() async {
+    final response = await _client
+        .from('expense_categories')
+        .select()
+        .eq('property_id', AppConstants.propertyId)
+        .order('sort_order', ascending: true);
+    return (response as List)
+        .map((e) => ExpenseCategory.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
@@ -163,6 +175,32 @@ class SettingsRepository {
   }) async {
     await _client
         .from('payment_destinations')
+        .update({'is_active': isActive})
+        .eq('id', id);
+  }
+
+  Future<void> addExpenseCategory(String name, int sortOrder) async {
+    await _client.from('expense_categories').insert({
+      'property_id': AppConstants.propertyId,
+      'name': name,
+      'sort_order': sortOrder,
+      'is_active': true,
+    });
+  }
+
+  Future<void> updateExpenseCategory(String id, String name) async {
+    await _client
+        .from('expense_categories')
+        .update({'name': name})
+        .eq('id', id);
+  }
+
+  Future<void> setExpenseCategoryActive(
+    String id, {
+    required bool isActive,
+  }) async {
+    await _client
+        .from('expense_categories')
         .update({'is_active': isActive})
         .eq('id', id);
   }

@@ -24,16 +24,23 @@ class ConfigLoaded extends ConfigState {
     required this.bookingTypes,
     required this.bookingSources,
     required this.paymentDestinations,
+    required this.expenseCategories,
   });
 
   final List<Room> rooms;
   final List<BookingType> bookingTypes;
   final List<BookingSource> bookingSources;
   final List<PaymentDestination> paymentDestinations;
+  final List<ExpenseCategory> expenseCategories;
 
   @override
-  List<Object?> get props =>
-      [rooms, bookingTypes, bookingSources, paymentDestinations];
+  List<Object?> get props => [
+        rooms,
+        bookingTypes,
+        bookingSources,
+        paymentDestinations,
+        expenseCategories,
+      ];
 }
 
 class ConfigError extends ConfigState {

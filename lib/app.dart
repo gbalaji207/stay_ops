@@ -11,6 +11,8 @@ import 'features/home/screens/home_screen.dart';
 import 'features/config/config_cubit.dart';
 import 'features/config/config_repository.dart';
 import 'features/daily/bookings_screen.dart';
+import 'features/expenses/add_edit_expense_screen.dart';
+import 'features/expenses/expense_list_screen.dart';
 import 'features/reports/booking_source_report_screen.dart';
 import 'features/reports/booking_type_report_screen.dart';
 import 'features/reports/bookings_list_report_screen.dart';
@@ -18,6 +20,7 @@ import 'features/reports/payment_report_screen.dart';
 import 'features/reports/reports_screen.dart';
 import 'features/settings/booking_source_config_screen.dart';
 import 'features/settings/booking_type_config_screen.dart';
+import 'features/settings/expense_category_config_screen.dart';
 import 'features/settings/payment_destination_config_screen.dart';
 import 'features/settings/channel_manager_token_screen.dart';
 import 'features/settings/room_config_screen.dart';
@@ -30,6 +33,7 @@ import 'features/booking/wizard/booking_wizard_screen.dart';
 import 'features/dashboard/screens/dashboard_screen.dart';
 import 'features/home/payment_update_extras.dart';
 import 'features/home/screens/payment_update_screen.dart';
+import 'shared/models/expense.dart';
 
 // Adapts a Cubit/Bloc stream to the Listenable interface required by GoRouter.
 class _GoRouterRefreshStream extends ChangeNotifier {
@@ -84,6 +88,13 @@ GoRouter _buildRouter(AuthCubit authCubit) {
           return PaymentUpdateScreen(extras: extras);
         },
       ),
+      GoRoute(
+        path: '/expense/edit',
+        builder: (context, state) {
+          final expense = state.extra as Expense?;
+          return AddEditExpenseScreen(existingExpense: expense);
+        },
+      ),
       ShellRoute(
         builder: (context, state, child) => HomeShell(child: child),
         routes: [
@@ -94,6 +105,10 @@ GoRouter _buildRouter(AuthCubit authCubit) {
           GoRoute(
             path: '/bookings',
             builder: (_, _) => const BookingsScreen(),
+          ),
+          GoRoute(
+            path: '/expenses',
+            builder: (_, _) => const ExpenseListScreen(),
           ),
           GoRoute(
             path: '/dashboard',
@@ -168,6 +183,16 @@ GoRouter _buildRouter(AuthCubit authCubit) {
                 builder: (context, _) =>
                     const ChannelManagerTokenScreen(),
               ),
+              GoRoute(
+                path: 'expense-categories',
+                builder: (context, _) => BlocProvider(
+                  create: (ctx) => SettingsCubit(
+                    SettingsRepository(),
+                    ctx.read<ConfigCubit>(),
+                  ),
+                  child: const ExpenseCategoryConfigScreen(),
+                ),
+              ),
             ],
           ),
         ],
@@ -215,6 +240,10 @@ class HomeShell extends StatelessWidget {
                 icon: Icon(Icons.calendar_month),
                 label: 'Bookings',
               ),
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.receipt_long_outlined),
+                label: 'Expenses',
+              ),
               if (isOwner)
                 const BottomNavigationBarItem(
                   icon: Icon(Icons.insights_rounded),
@@ -243,19 +272,20 @@ class HomeShell extends StatelessWidget {
         location.startsWith('/monthly')) {
       return 1;
     }
-    if (isOwner && location.startsWith('/dashboard')) { return 2; }
-    if (isOwner && location.startsWith('/reports')) { return 3; }
-    if (!isOwner && location.startsWith('/reports')) { return 2; }
-    if (isOwner && location.startsWith('/settings')) { return 4; }
+    if (location.startsWith('/expenses')) return 2;
+    if (isOwner && location.startsWith('/dashboard')) { return 3; }
+    if (isOwner && location.startsWith('/reports')) { return 4; }
+    if (!isOwner && location.startsWith('/reports')) { return 3; }
+    if (isOwner && location.startsWith('/settings')) { return 5; }
     return 0;
   }
 
   void _onTap(BuildContext context, int index, bool isOwner) {
-    // Owner:  0=home, 1=bookings, 2=dashboard, 3=reports, 4=settings
-    // Staff:  0=home, 1=bookings, 2=reports
+    // Owner:  0=home, 1=bookings, 2=expenses, 3=dashboard, 4=reports, 5=settings
+    // Staff:  0=home, 1=bookings, 2=expenses, 3=reports
     final paths = isOwner
-        ? ['/home', '/bookings', '/dashboard', '/reports', '/settings']
-        : ['/home', '/bookings', '/reports'];
+        ? ['/home', '/bookings', '/expenses', '/dashboard', '/reports', '/settings']
+        : ['/home', '/bookings', '/expenses', '/reports'];
     if (index < paths.length) context.go(paths[index]);
   }
 }

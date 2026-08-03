@@ -25,6 +25,7 @@ class SettingsLoaded extends SettingsState {
     required this.bookingTypes,
     required this.bookingSources,
     required this.paymentDestinations,
+    required this.expenseCategories,
   });
 
   final String propertyName;
@@ -32,10 +33,17 @@ class SettingsLoaded extends SettingsState {
   final List<BookingType> bookingTypes;
   final List<BookingSource> bookingSources;
   final List<PaymentDestination> paymentDestinations;
+  final List<ExpenseCategory> expenseCategories;
 
   @override
-  List<Object?> get props =>
-      [propertyName, rooms, bookingTypes, bookingSources, paymentDestinations];
+  List<Object?> get props => [
+        propertyName,
+        rooms,
+        bookingTypes,
+        bookingSources,
+        paymentDestinations,
+        expenseCategories,
+      ];
 }
 
 class SettingsError extends SettingsState {

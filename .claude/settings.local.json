@@ -6,7 +6,14 @@
       "Bash(dart analyze *)",
       "Bash(flutter build *)",
       "Bash(firebase deploy *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(flutter pub *)",
+      "Bash(flutter devices *)",
+      "Bash(find / -path \"*image_picker_android*/AndroidManifest.xml\" 2>/dev/null)",
+      "Bash(curl -s 'https://ciahpdunkgcwhaiizldm.supabase.co/rest/v1/expenses?select=id,expense_date,category_id,description,amount,is_active&is_active=eq.true' -H 'apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNpYWhwZHVua2djd2hhaWl6bGRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2Nzk2ODMsImV4cCI6MjA5NDI1NTY4M30.1AA4SML4sg4DHL5MR0dzObBDUYWpRxLJv7uXmggTjSI' -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNpYWhwZHVua2djd2hhaWl6bGRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2Nzk2ODMsImV4cCI6MjA5NDI1NTY4M30.1AA4SML4sg4DHL5MR0dzObBDUYWpRxLJv7uXmggTjSI')",
+      "Bash(curl -s 'https://ciahpdunkgcwhaiizldm.supabase.co/rest/v1/expenses?select=id,expense_date,category_id,description,amount&is_active=eq.true&category_id=in.\\(6465f892-140e-4152-b035-fe905902ce04\\)' -H 'apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNpYWhwZHVua2djd2hhaWl6bGRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2Nzk2ODMsImV4cCI6MjA5NDI1NTY4M30.1AA4SML4sg4DHL5MR0dzObBDUYWpRxLJv7uXmggTjSI' -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNpYWhwZHVua2djd2hhaWl6bGRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2Nzk2ODMsImV4cCI6MjA5NDI1NTY4M30.1AA4SML4sg4DHL5MR0dzObBDUYWpRxLJv7uXmggTjSI')",
+      "Bash(rm .claude/launch.json)",
+      "Bash(rmdir .claude)"
     ]
   }
 }

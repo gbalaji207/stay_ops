@@ -42,6 +42,9 @@ class SettingsScreen extends StatelessWidget {
             final activeDestinations = configState is ConfigLoaded
                 ? configState.paymentDestinations.length
                 : 0;
+            final activeExpenseCategories = configState is ConfigLoaded
+                ? configState.expenseCategories.length
+                : 0;
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,6 +83,13 @@ class SettingsScreen extends StatelessWidget {
                       subtitle: '$activeDestinations active',
                       onTap: () =>
                           context.go('/settings/payment-destinations'),
+                      colors: colors,
+                    ),
+                    _ConfigRow(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'Expense categories',
+                      subtitle: '$activeExpenseCategories active',
+                      onTap: () => context.go('/settings/expense-categories'),
                       colors: colors,
                     ),
                   ],
