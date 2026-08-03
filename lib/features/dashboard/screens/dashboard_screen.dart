@@ -17,7 +17,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  DashboardPeriod _period = DashboardPeriod.today;
+  DashboardPeriod _period = DashboardPeriod.monthToDate;
   DateTimeRange? _customRange;
   String? _selectedRoomId; // null = all rooms
 
@@ -414,10 +414,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: _MetricCard(
             colors: colors,
             label: 'Revenue',
-            value: '₹${_amtFmt.format(summary.grossRevenue)}',
+            value: '₹${_amtFmt.format(summary.revenue)}',
             icon: Icons.trending_up_rounded,
             color: colors.success,
-            hint: 'Gross',
+            hint: 'Net',
           ),
         ),
         const SizedBox(width: 10),
@@ -438,6 +438,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildRevenueSummary(DashboardSummary summary, AppColors colors) {
     final rows = [
       ('Total Bookings', '${summary.totalBookings}'),
+      ('Total Nights', '${summary.totalNights}'),
       (
         'Payments Collected',
         '₹${_amtFmt.format(summary.paymentsCollected)}'

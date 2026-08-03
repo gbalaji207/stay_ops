@@ -33,9 +33,10 @@ class DestinationBreakdown extends Equatable {
 class DashboardSummary extends Equatable {
   const DashboardSummary({
     required this.occupancyPct,
-    required this.grossRevenue,
+    required this.revenue,
     required this.pendingReceivables,
     required this.totalBookings,
+    required this.totalNights,
     required this.paymentsCollected,
     required this.adr,
     required this.revpar,
@@ -44,15 +45,20 @@ class DashboardSummary extends Equatable {
   });
 
   final double occupancyPct;
-  final double grossRevenue;
+
+  /// Net revenue (total_amount minus commission and TDS/TCS).
+  final double revenue;
   final double pendingReceivables;
   final int totalBookings;
+
+  /// Total room nights sold in the period (one per booking_days row).
+  final int totalNights;
   final double paymentsCollected;
 
-  /// Average Daily Rate = gross revenue / total room nights sold
+  /// Average Daily Rate = net revenue / total room nights sold
   final double adr;
 
-  /// Revenue Per Available Room = gross revenue / (rooms × days in period)
+  /// Revenue Per Available Room = net revenue / (rooms × days in period)
   final double revpar;
 
   final List<SourceBreakdown> bySource;
@@ -61,9 +67,10 @@ class DashboardSummary extends Equatable {
   @override
   List<Object?> get props => [
         occupancyPct,
-        grossRevenue,
+        revenue,
         pendingReceivables,
         totalBookings,
+        totalNights,
         paymentsCollected,
         adr,
         revpar,

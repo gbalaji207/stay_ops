@@ -361,20 +361,24 @@ Shows: customer name · `_SourceBadge` (OTA logo or accent pill) · room name ·
 Financial metrics screen at `/dashboard`. Not visible in staff bottom nav; route-guarded.
 
 ### Filters
-- **Period** (`DashboardPeriod` enum): Today · Month to Date · Last Month · Year to Date · Custom. Default: **Today**. Custom opens `showDateRangePicker`; cubit and configState are captured before the `await` to satisfy `use_build_context_synchronously`.
+- **Period** (`DashboardPeriod` enum): Today · Month to Date · Last Month · Year to Date · Custom. Default: **Month to Date**. Custom opens `showDateRangePicker`; cubit and configState are captured before the `await` to satisfy `use_build_context_synchronously`.
 - **Room**: All Rooms or a specific room from `ConfigLoaded.rooms`. Shown in a `DraggableScrollableSheet` (`isScrollControlled: true`, `initialChildSize: 0.5`) so it doesn't overflow with many rooms.
 
 ### Data flow
-`DashboardRepository` runs two parallel queries:
-1. `fetchDashboardGroups(range, roomId?)` — `booking_groups` where `check_in` ∈ range. Revenue belongs to stay start date.
-2. `fetchOccupiedRoomDays(range, roomId?)` — distinct `(room_id, booking_date)` pairs from `booking_days` (deduped client-side via `Set`).
+`DashboardRepository` runs three parallel queries:
+1. `fetchDashboardGroups(range, roomId?)` — `booking_groups` where `check_in` ∈ range. Powers **Payments Collected**, **Pending Receivables**, and the **Destination breakdown** only — payment status is a whole-group boolean with no per-night split, so it stays attributed to the booking's check-in date/group.
+2. `fetchOccupiedRoomDays(range, roomId?)` — distinct `(room_id, booking_date)` pairs from `booking_days` (deduped client-side via `Set`). Powers **Occupancy %**.
+3. `fetchRevenueRows(range, roomId?)` — `booking_days` joined to `booking_groups!inner(booking_source_id, is_active)`, filtered by `booking_date` ∈ range (same join pattern as `ReportsRepository.fetchSourceReportRows`, with `is_active` filtered client-side on the nested `booking_groups`). Powers **Revenue**, **ADR**, **RevPAR**, the **Source breakdown**, and **Total Bookings** — each `booking_days.amount` (net per night) is attributed to the night it was actually earned on, not lumped onto the check-in date. This avoids under/over-counting revenue when a multi-night stay's date range only partially overlaps the selected period (e.g. day 2 of a 5-night stay used to show ₹0 revenue and day 1 showed all 5 nights — fixed by this per-night attribution).
 
-`DashboardCubit.load(...)` aggregates entirely client-side:
+`DashboardCubit.load(...)` aggregates entirely client-side. **Revenue, ADR, RevPAR, and the Source breakdown are all net of commission and TDS/TCS** (`booking_days.amount`, which is stored as net per night — see Booking Group rules) — same basis as Payments Collected/Pending Receivables/Destination breakdown, so every figure on the dashboard reflects what the property actually earns/collects, not the OTA gross sticker price:
 - **Occupancy %** = occupied room-days / (rooms × days in period) × 100
-- **ADR** = gross revenue / total room nights sold (day-use counts as 1 night)
-- **RevPAR** = gross revenue / available room-days; when room filter applied, denominator = 1 × days
+- **Revenue** = sum of `booking_days.amount` for nights in range
+- **ADR** = net revenue / total room nights sold (day-use counts as 1 night; night count = number of `booking_days` rows in range, deliberately *not* the same as occupied room-days, since two non-overlapping day-use bookings can legally share a room+date and each is still a separate sold room-night)
+- **RevPAR** = net revenue / available room-days; when room filter applied, denominator = 1 × days
+- **Total Bookings** = count of distinct `booking_group_id` among the per-night revenue rows (i.e. bookings with at least one night in range) — not "bookings that checked in during range"
 - **Payments Collected** = sum of `actual_payment_amount ?? netAmount` where `payment_received = true`
 - **Pending Receivables** = sum of `netAmount` where `payment_received = false`
+- Source breakdown revenue = sum of per-night `booking_days.amount` per source. Destination breakdown = sum of collected (`actual_payment_amount ?? netAmount`) per destination, only where payment received.
 - Source/destination breakdowns use `Map<id, Set<groupId>>` for unique booking counts, sorted by revenue desc with "Not specified" last
 
 ### BlocProvider initialisation pattern
