@@ -361,7 +361,7 @@ Shows: customer name · `_SourceBadge` (OTA logo or accent pill) · room name ·
 Financial metrics screen at `/dashboard`. Not visible in staff bottom nav; route-guarded.
 
 ### Filters
-- **Period** (`DashboardPeriod` enum): Today · Month to Date · Last Month · Year to Date · Custom. Default: **Today**. Custom opens `showDateRangePicker`; cubit and configState are captured before the `await` to satisfy `use_build_context_synchronously`.
+- **Period** (`DashboardPeriod` enum): Today · Month to Date · Last Month · Year to Date · Custom. Default: **Month to Date**. Custom opens `showDateRangePicker`; cubit and configState are captured before the `await` to satisfy `use_build_context_synchronously`.
 - **Room**: All Rooms or a specific room from `ConfigLoaded.rooms`. Shown in a `DraggableScrollableSheet` (`isScrollControlled: true`, `initialChildSize: 0.5`) so it doesn't overflow with many rooms.
 
 ### Data flow

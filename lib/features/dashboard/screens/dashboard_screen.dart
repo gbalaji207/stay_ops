@@ -17,7 +17,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  DashboardPeriod _period = DashboardPeriod.today;
+  DashboardPeriod _period = DashboardPeriod.monthToDate;
   DateTimeRange? _customRange;
   String? _selectedRoomId; // null = all rooms
 
