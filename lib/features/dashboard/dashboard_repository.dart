@@ -112,6 +112,24 @@ class DashboardRepository {
     return pairs.length;
   }
 
+  /// Sums expense amounts within [range]. Not room-scoped — expenses have
+  /// no room association.
+  Future<double> fetchTotalExpenses(DateTimeRange range) async {
+    final rows = await _client
+        .from('expenses')
+        .select('amount')
+        .eq('property_id', AppConstants.propertyId)
+        .eq('is_active', true)
+        .gte('expense_date', _fmt(range.start))
+        .lte('expense_date', _fmt(range.end));
+
+    return (rows as List).fold<double>(
+      0,
+      (sum, r) =>
+          sum + ((r as Map<String, dynamic>)['amount'] as num).toDouble(),
+    );
+  }
+
   // ── Helpers ──────────────────────────────────────────────────────────────
 
   String _fmt(DateTime date) =>

@@ -36,10 +36,12 @@ class DashboardCubit extends Cubit<DashboardState> {
           _repository.fetchOccupiedRoomDays(range, roomId: roomId);
       final revenueRowsFuture =
           _repository.fetchRevenueRows(range, roomId: roomId);
+      final expensesFuture = _repository.fetchTotalExpenses(range);
 
       final groups = await groupsFuture;
       final occupiedRoomDays = await occupiedFuture;
       final revenueRows = await revenueRowsFuture;
+      final totalExpenses = await expensesFuture;
 
       if (isClosed) return;
 
@@ -148,6 +150,7 @@ class DashboardCubit extends Cubit<DashboardState> {
           revpar: revpar,
           bySource: bySource,
           byDestination: byDestination,
+          totalExpenses: totalExpenses,
         ),
       ));
     } catch (e) {

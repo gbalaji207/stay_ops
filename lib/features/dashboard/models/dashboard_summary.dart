@@ -42,6 +42,7 @@ class DashboardSummary extends Equatable {
     required this.revpar,
     required this.bySource,
     required this.byDestination,
+    required this.totalExpenses,
   });
 
   final double occupancyPct;
@@ -64,6 +65,9 @@ class DashboardSummary extends Equatable {
   final List<SourceBreakdown> bySource;
   final List<DestinationBreakdown> byDestination;
 
+  /// Sum of expense amounts within the selected period (not room-scoped).
+  final double totalExpenses;
+
   @override
   List<Object?> get props => [
         occupancyPct,
@@ -76,5 +80,6 @@ class DashboardSummary extends Equatable {
         revpar,
         bySource,
         byDestination,
+        totalExpenses,
       ];
 }

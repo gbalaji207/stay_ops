@@ -306,22 +306,58 @@ class _ExpenseListViewState extends State<_ExpenseListView> {
                       ),
                     );
                   }
-                  return ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: state.expenses.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) => InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => _openAddEdit(context, state.expenses[i]),
-                      child: _ExpenseCard(
-                        expense: state.expenses[i],
-                        categoryName:
-                            categoryNames[state.expenses[i].categoryId],
-                        colors: colors,
-                        amountFmt: _amountFmt,
-                        dateFmt: _dateFmt,
+                  final total = state.expenses
+                      .fold<double>(0, (sum, e) => sum + e.amount);
+                  return Column(
+                    children: [
+                      Container(
+                        color: colors.surface,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
+                        child: Row(
+                          children: [
+                            Text(
+                              '${state.expenses.length} expense${state.expenses.length == 1 ? '' : 's'}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              'Total ₹${_amountFmt.format(total)}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: colors.accent,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                      Divider(height: 1, color: colors.border),
+                      Expanded(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: state.expenses.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (_, i) => InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () =>
+                                _openAddEdit(context, state.expenses[i]),
+                            child: _ExpenseCard(
+                              expense: state.expenses[i],
+                              categoryName:
+                                  categoryNames[state.expenses[i].categoryId],
+                              colors: colors,
+                              amountFmt: _amountFmt,
+                              dateFmt: _dateFmt,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   );
                 }
                 return const SizedBox.shrink();

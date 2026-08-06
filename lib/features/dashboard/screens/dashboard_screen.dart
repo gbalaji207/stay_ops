@@ -398,40 +398,76 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildMetricCards(DashboardSummary summary, AppColors colors) {
-    return Row(
-      children: [
-        Expanded(
-          child: _MetricCard(
-            colors: colors,
-            label: 'Occupancy',
-            value: '${_pctFmt.format(summary.occupancyPct)}%',
-            icon: Icons.bed_rounded,
-            color: colors.accent,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _MetricCard(
-            colors: colors,
-            label: 'Revenue',
-            value: '₹${_amtFmt.format(summary.revenue)}',
-            icon: Icons.trending_up_rounded,
-            color: colors.success,
-            hint: 'Net',
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _MetricCard(
-            colors: colors,
-            label: 'Receivables',
-            value: '₹${_amtFmt.format(summary.pendingReceivables)}',
-            icon: Icons.pending_actions_rounded,
-            color: colors.warning,
-            hint: 'Pending',
-          ),
-        ),
-      ],
+    final cards = [
+      _MetricCard(
+        colors: colors,
+        label: 'Occupancy',
+        value: '${_pctFmt.format(summary.occupancyPct)}%',
+        icon: Icons.bed_rounded,
+        color: colors.accent,
+      ),
+      _MetricCard(
+        colors: colors,
+        label: 'Revenue',
+        value: '₹${_amtFmt.format(summary.revenue)}',
+        icon: Icons.trending_up_rounded,
+        color: colors.success,
+        hint: 'Net',
+      ),
+      _MetricCard(
+        colors: colors,
+        label: 'Receivables',
+        value: '₹${_amtFmt.format(summary.pendingReceivables)}',
+        icon: Icons.pending_actions_rounded,
+        color: colors.warning,
+        hint: 'Pending',
+      ),
+      _MetricCard(
+        colors: colors,
+        label: 'Total Expenses',
+        value: '₹${_amtFmt.format(summary.totalExpenses)}',
+        icon: Icons.receipt_long_rounded,
+        color: colors.danger,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          // Phone: 2x2 grid
+          return Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: cards[0]),
+                  const SizedBox(width: 10),
+                  Expanded(child: cards[1]),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(child: cards[2]),
+                  const SizedBox(width: 10),
+                  Expanded(child: cards[3]),
+                ],
+              ),
+            ],
+          );
+        }
+        // Tablet/desktop: single row of 4
+        return Row(
+          children: [
+            Expanded(child: cards[0]),
+            const SizedBox(width: 10),
+            Expanded(child: cards[1]),
+            const SizedBox(width: 10),
+            Expanded(child: cards[2]),
+            const SizedBox(width: 10),
+            Expanded(child: cards[3]),
+          ],
+        );
+      },
     );
   }
 
