@@ -47,6 +47,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   final _taxAmountController = TextEditingController();
   final _commissionController = TextEditingController();
   final _tdsTcsController = TextEditingController();
+  final _otherChargesController = TextEditingController();
 
   // Step 4 only
   final _notesController = TextEditingController();
@@ -110,6 +111,9 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
     } else if (sf?.taxDeduction != null) {
       _tdsTcsController.text = _fmtAmount(sf!.taxDeduction!);
     }
+    if (group?.otherCharges != null) {
+      _otherChargesController.text = group!.otherCharges!.toInt().toString();
+    }
 
     final initialPage = (group != null || sf != null)
         ? 3
@@ -126,6 +130,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       _taxAmountController,
       _commissionController,
       _tdsTcsController,
+      _otherChargesController,
     ]) {
       c.addListener(_onAmountChanged);
     }
@@ -140,6 +145,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
       _taxAmountController,
       _commissionController,
       _tdsTcsController,
+      _otherChargesController,
     ]) {
       c
         ..removeListener(_onAmountChanged)
@@ -287,6 +293,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
         taxAmount: _parseOptional(_taxAmountController.text),
         commissionInclTax: _parseOptional(_commissionController.text),
         taxDeduction: _parseOptional(_tdsTcsController.text),
+        otherCharges: _parseOptional(_otherChargesController.text),
         netAmountOverride: _netAmountOverride,
       ),
     );
@@ -436,6 +443,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                   taxAmountController: _taxAmountController,
                   commissionController: _commissionController,
                   tdsTcsController: _tdsTcsController,
+                  otherChargesController: _otherChargesController,
                   onNext: () => _goToStep(3),
                 ),
                 WizardStep4Review(
@@ -450,6 +458,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                   taxAmountController: _taxAmountController,
                   commissionController: _commissionController,
                   tdsTcsController: _tdsTcsController,
+                  otherChargesController: _otherChargesController,
                   selectedTypeId: _bookingTypeId,
                   selectedSourceId: _bookingSourceId,
                   customerNameController: _customerNameController,

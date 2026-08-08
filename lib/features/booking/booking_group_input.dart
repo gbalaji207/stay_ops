@@ -17,6 +17,7 @@ class BookingGroupInput {
     this.taxAmount,
     this.commissionInclTax,
     this.taxDeduction,
+    this.otherCharges,
     this.netAmountOverride,
   });
 
@@ -39,6 +40,7 @@ class BookingGroupInput {
   final double? taxAmount;
   final double? commissionInclTax;
   final double? taxDeduction;
+  final double? otherCharges;
   // When set, overrides the computed net amount (e.g. value from SF edge function)
   final double? netAmountOverride;
 
@@ -74,7 +76,10 @@ class BookingGroupInput {
 
   double get netAmount =>
       netAmountOverride ??
-      (totalAmount - (commissionInclTax ?? 0) - (taxDeduction ?? 0));
+      (totalAmount -
+          (commissionInclTax ?? 0) -
+          (taxDeduction ?? 0) -
+          (otherCharges ?? 0));
 
   // checkIn and checkOut already carry the full datetime — direct pass-through.
   DateTime get checkInDatetime  => checkIn;

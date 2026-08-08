@@ -23,6 +23,7 @@ class BookingGroup extends Equatable {
     this.taxAmount,
     this.commissionInclTax,
     this.taxDeduction,
+    this.otherCharges,
     this.actualPaymentAmount,
     this.paymentReceivedDate,
     this.paymentNotes,
@@ -51,6 +52,7 @@ class BookingGroup extends Equatable {
   final double? taxAmount;
   final double? commissionInclTax;
   final double? taxDeduction;
+  final double? otherCharges;
   final double? actualPaymentAmount;
   final DateTime? paymentReceivedDate;
   final String? paymentNotes;
@@ -72,9 +74,13 @@ class BookingGroup extends Equatable {
     final commissionInclTax =
         (json['commission_incl_tax'] as num?)?.toDouble();
     final taxDeduction = (json['tax_deduction'] as num?)?.toDouble();
+    final otherCharges = (json['other_charges'] as num?)?.toDouble();
     // Use stored net_amount; fall back to computed for rows predating the column
     final netAmount = (json['net_amount'] as num?)?.toDouble() ??
-        (totalAmount - (commissionInclTax ?? 0) - (taxDeduction ?? 0));
+        (totalAmount -
+            (commissionInclTax ?? 0) -
+            (taxDeduction ?? 0) -
+            (otherCharges ?? 0));
     return BookingGroup(
       id: json['id'] as String,
       propertyId: json['property_id'] as String,
@@ -99,6 +105,7 @@ class BookingGroup extends Equatable {
       taxAmount: (json['tax_amount'] as num?)?.toDouble(),
       commissionInclTax: commissionInclTax,
       taxDeduction: taxDeduction,
+      otherCharges: otherCharges,
       actualPaymentAmount:
           (json['actual_payment_amount'] as num?)?.toDouble(),
       paymentReceivedDate: json['payment_received_date'] != null
@@ -137,6 +144,7 @@ class BookingGroup extends Equatable {
         taxAmount,
         commissionInclTax,
         taxDeduction,
+        otherCharges,
         actualPaymentAmount,
         paymentReceivedDate,
         paymentNotes,

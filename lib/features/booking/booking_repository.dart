@@ -103,6 +103,7 @@ class BookingRepository {
       'tax_amount': input.taxAmount,
       'commission_incl_tax': input.commissionInclTax,
       'tax_deduction': input.taxDeduction,
+      'other_charges': input.otherCharges,
       'net_amount': input.netAmount,
     }).select('id').single();
 
@@ -199,6 +200,7 @@ class BookingRepository {
       'tax_amount': input.taxAmount,
       'commission_incl_tax': input.commissionInclTax,
       'tax_deduction': input.taxDeduction,
+      'other_charges': input.otherCharges,
       'net_amount': input.netAmount,
       'updated_at': DateTime.now().toIso8601String(),
     }).eq('id', groupId);

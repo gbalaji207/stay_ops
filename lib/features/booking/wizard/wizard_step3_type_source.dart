@@ -13,6 +13,7 @@ class WizardStep3Payment extends StatelessWidget {
     required this.taxAmountController,
     required this.commissionController,
     required this.tdsTcsController,
+    required this.otherChargesController,
     required this.onNext,
   });
 
@@ -22,6 +23,7 @@ class WizardStep3Payment extends StatelessWidget {
   final TextEditingController taxAmountController;
   final TextEditingController commissionController;
   final TextEditingController tdsTcsController;
+  final TextEditingController otherChargesController;
   final VoidCallback onNext;
 
   static final _amountFmt = NumberFormat('#,##0.##');
@@ -45,7 +47,10 @@ class WizardStep3Payment extends StatelessWidget {
       double.tryParse(commissionController.text.replaceAll(',', '')) ?? 0;
   double get _tdsTcsAmount =>
       double.tryParse(tdsTcsController.text.replaceAll(',', '')) ?? 0;
-  double get _netAmount => _grossAmount - _commissionAmount - _tdsTcsAmount;
+  double get _otherChargesAmount =>
+      double.tryParse(otherChargesController.text.replaceAll(',', '')) ?? 0;
+  double get _netAmount =>
+      _grossAmount - _commissionAmount - _tdsTcsAmount - _otherChargesAmount;
   bool get _canNext => _grossAmount > 0;
 
   @override
@@ -133,6 +138,14 @@ class WizardStep3Payment extends StatelessWidget {
           AppTextField(
             controller: commissionController,
             label: 'Commission incl. taxes (₹, optional)',
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            prefixText: '₹ ',
+            fontSize: 15,
+          ),
+          const SizedBox(height: 16),
+          AppTextField(
+            controller: otherChargesController,
+            label: 'Other charges (₹, optional)',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             prefixText: '₹ ',
             fontSize: 15,

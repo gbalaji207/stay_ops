@@ -23,6 +23,7 @@ class WizardStep4Review extends StatefulWidget {
     required this.taxAmountController,
     required this.commissionController,
     required this.tdsTcsController,
+    required this.otherChargesController,
     required this.selectedTypeId,
     required this.selectedSourceId,
     required this.customerNameController,
@@ -54,6 +55,7 @@ class WizardStep4Review extends StatefulWidget {
   final TextEditingController taxAmountController;
   final TextEditingController commissionController;
   final TextEditingController tdsTcsController;
+  final TextEditingController otherChargesController;
   final String? selectedTypeId;
   final String? selectedSourceId;
   final TextEditingController customerNameController;
@@ -110,8 +112,13 @@ class _WizardStep4ReviewState extends State<WizardStep4Review> {
   double get _tdsTcsAmount =>
       double.tryParse(widget.tdsTcsController.text.replaceAll(',', '')) ?? 0;
 
+  double get _otherChargesAmount =>
+      double.tryParse(widget.otherChargesController.text.replaceAll(',', '')) ??
+      0;
+
   double get _netAmount =>
-      widget.overrideNetAmount ?? (_grossAmount - _commissionAmount - _tdsTcsAmount);
+      widget.overrideNetAmount ??
+      (_grossAmount - _commissionAmount - _tdsTcsAmount - _otherChargesAmount);
 
   bool get _canSave =>
       _grossAmount > 0 && _slotCount > 0 && widget.selectedRoomId != null;
@@ -429,6 +436,15 @@ class _WizardStep4ReviewState extends State<WizardStep4Review> {
                       AppTextField(
                         controller: widget.commissionController,
                         label: 'Commission incl. taxes (₹, optional)',
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        prefixText: '₹ ',
+                        fontSize: 15,
+                      ),
+                      const SizedBox(height: 16),
+                      AppTextField(
+                        controller: widget.otherChargesController,
+                        label: 'Other charges (₹, optional)',
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
                         prefixText: '₹ ',
