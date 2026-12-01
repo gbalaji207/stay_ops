@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/room.dart';
+import '../../../shared/widgets/responsive_wrap.dart';
+import '../../../shared/widgets/two_pane.dart';
 import '../../config/config_cubit.dart';
 import '../dashboard_cubit.dart';
 import '../dashboard_repository.dart';
@@ -381,15 +383,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 8),
             _buildRevenueSummary(state.summary, colors),
             const SizedBox(height: 20),
-            // Booking source section
-            _buildSectionLabel('Booking Sources', colors),
-            const SizedBox(height: 8),
-            _buildSourceTable(state.summary.bySource, colors),
-            const SizedBox(height: 20),
-            // Payment details section
-            _buildSectionLabel('Payment Accounts', colors),
-            const SizedBox(height: 8),
-            _buildDestinationTable(state.summary.byDestination, colors),
+            // Booking source + payment account breakdowns: side by side
+            // once there's room for both at a readable width, stacked below.
+            TwoPane(
+              primaryMin: 280,
+              secondaryMin: 280,
+              primaryFlex: 1,
+              secondaryFlex: 1,
+              gap: 20,
+              primary: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildSectionLabel('Booking Sources', colors),
+                  const SizedBox(height: 8),
+                  _buildSourceTable(state.summary.bySource, colors),
+                ],
+              ),
+              secondary: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildSectionLabel('Payment Accounts', colors),
+                  const SizedBox(height: 8),
+                  _buildDestinationTable(state.summary.byDestination, colors),
+                ],
+              ),
+            ),
           ],
         ),
       );
@@ -431,43 +449,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     ];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 600) {
-          // Phone: 2x2 grid
-          return Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(child: cards[0]),
-                  const SizedBox(width: 10),
-                  Expanded(child: cards[1]),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(child: cards[2]),
-                  const SizedBox(width: 10),
-                  Expanded(child: cards[3]),
-                ],
-              ),
-            ],
-          );
-        }
-        // Tablet/desktop: single row of 4
-        return Row(
-          children: [
-            Expanded(child: cards[0]),
-            const SizedBox(width: 10),
-            Expanded(child: cards[1]),
-            const SizedBox(width: 10),
-            Expanded(child: cards[2]),
-            const SizedBox(width: 10),
-            Expanded(child: cards[3]),
-          ],
-        );
-      },
+    // 2 columns on a phone, growing to all 4 side by side once there's
+    // room — rather than the old binary phone/desktop switch, this also
+    // gives a sensible 3-column layout on in-between (tablet) widths.
+    return ResponsiveWrap(
+      minItemWidth: 140,
+      spacing: 10,
+      maxColumns: cards.length,
+      children: cards,
     );
   }
 

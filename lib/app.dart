@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/constants.dart';
+import 'core/theme/app_spacing.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/home/screens/home_screen.dart';
@@ -35,6 +37,7 @@ import 'features/dashboard/screens/dashboard_screen.dart';
 import 'features/home/payment_update_extras.dart';
 import 'features/home/screens/payment_update_screen.dart';
 import 'shared/models/expense.dart';
+import 'shared/widgets/app_sidebar.dart';
 
 // Adapts a Cubit/Bloc stream to the Listenable interface required by GoRouter.
 class _GoRouterRefreshStream extends ChangeNotifier {
@@ -206,10 +209,46 @@ GoRouter _buildRouter(AuthCubit authCubit) {
   );
 }
 
-class HomeShell extends StatelessWidget {
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.child});
 
   final Widget child;
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  static const _collapsedPrefKey = 'sidebar_collapsed';
+
+  bool _collapsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCollapsed();
+  }
+
+  Future<void> _loadCollapsed() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getBool(_collapsedPrefKey) ?? false;
+      if (mounted && saved != _collapsed) setState(() => _collapsed = saved);
+    } catch (_) {
+      // Storage unavailable: stay expanded.
+    }
+  }
+
+  Future<void> _toggleCollapsed() async {
+    final next = !_collapsed;
+    setState(() => _collapsed = next);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_collapsedPrefKey, next);
+    } catch (_) {
+      // Not persisted; the toggle still works for this session.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -219,20 +258,42 @@ class HomeShell extends StatelessWidget {
             authState.role == UserRole.owner;
         final location = GoRouterState.of(context).matchedLocation;
         final currentIndex = _indexFromLocation(location, isOwner);
+        final narrow =
+            MediaQuery.sizeOf(context).width < AppSpacing.mobileBreakpoint;
+
+        final body = BlocBuilder<ConfigCubit, ConfigState>(
+          builder: (context, configState) {
+            if (configState is ConfigLoading || configState is ConfigInitial) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (configState is ConfigError) {
+              return _ConfigErrorView(message: configState.message);
+            }
+
+            return widget.child;
+          },
+        );
+
+        if (!narrow) {
+          return Scaffold(
+            body: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppSidebar(
+                  destinations: _destinations(isOwner),
+                  location: location,
+                  onNavigate: (path) => context.go(path),
+                  collapsed: _collapsed,
+                  onToggleCollapsed: _toggleCollapsed,
+                ),
+                Expanded(child: body),
+              ],
+            ),
+          );
+        }
 
         return Scaffold(
-          body: BlocBuilder<ConfigCubit, ConfigState>(
-            builder: (context, configState) {
-              if (configState is ConfigLoading || configState is ConfigInitial) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (configState is ConfigError) {
-                return _ConfigErrorView(message: configState.message);
-              }
-
-              return child;
-            },
-          ),
+          body: body,
           bottomNavigationBar: BottomNavigationBar(
             currentIndex: currentIndex,
             onTap: (index) => _onTap(context, index, isOwner),
@@ -268,6 +329,43 @@ class HomeShell extends StatelessWidget {
         );
       },
     );
+  }
+
+  List<AppNavDestination> _destinations(bool isOwner) {
+    return [
+      const AppNavDestination(
+        label: 'Home',
+        icon: Icons.home_rounded,
+        path: '/home',
+      ),
+      const AppNavDestination(
+        label: 'Bookings',
+        icon: Icons.calendar_month,
+        path: '/bookings',
+      ),
+      const AppNavDestination(
+        label: 'Expenses',
+        icon: Icons.receipt_long_outlined,
+        path: '/expenses',
+      ),
+      if (isOwner)
+        const AppNavDestination(
+          label: 'Dashboard',
+          icon: Icons.insights_rounded,
+          path: '/dashboard',
+        ),
+      const AppNavDestination(
+        label: 'Reports',
+        icon: Icons.bar_chart_rounded,
+        path: '/reports',
+      ),
+      if (isOwner)
+        const AppNavDestination(
+          label: 'Settings',
+          icon: Icons.settings,
+          path: '/settings',
+        ),
+    ];
   }
 
   int _indexFromLocation(String location, bool isOwner) {

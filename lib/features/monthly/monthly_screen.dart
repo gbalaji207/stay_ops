@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/models/booking_group.dart';
 import '../../shared/models/room.dart';
+import '../../shared/widgets/two_pane.dart';
 import '../booking/wizard/booking_wizard_extras.dart';
 import '../config/config_cubit.dart';
 import 'day_stats.dart';
@@ -145,8 +146,18 @@ class MonthlyScreenState extends State<MonthlyScreen> {
     );
   }
 
+  // Side-by-side with the calendar once the window is wide enough for both
+  // at a readable width (see [TwoPane] below); stacked underneath otherwise,
+  // exactly as before.
+  static const _wideBreakpoint = 732.0;
+
   Widget _buildLoaded(BuildContext context, MonthlyLoaded state) {
     final colors = Theme.of(context).extension<AppColors>()!;
+    final isWide = MediaQuery.sizeOf(context).width >= _wideBreakpoint;
+    final secondary = state.selectedDay != null
+        ? _buildDayDetailCard(context, state, colors)
+        : (isWide ? _buildDayDetailPlaceholder(colors) : const SizedBox.shrink());
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -154,14 +165,51 @@ class MonthlyScreenState extends State<MonthlyScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(context, state, colors),
-              _buildStatsBar(state, colors),
-              _buildRoomFilterPills(context, state, colors),
-              const SizedBox(height: 8),
-              _buildHeatmapCalendar(context, state, colors),
-              _buildHeatmapLegend(colors),
-              if (state.selectedDay != null)
-                _buildDayDetailCard(context, state, colors),
+              TwoPane(
+                primaryMin: 420,
+                secondaryMin: 300,
+                gap: 12,
+                primary: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildStatsBar(state, colors),
+                    _buildRoomFilterPills(context, state, colors),
+                    const SizedBox(height: 8),
+                    _buildHeatmapCalendar(context, state, colors),
+                    _buildHeatmapLegend(colors),
+                  ],
+                ),
+                secondary: secondary,
+              ),
               const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDayDetailPlaceholder(AppColors colors) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.border),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.touch_app_outlined, size: 28, color: colors.textHint),
+              const SizedBox(height: 8),
+              Text(
+                'Select a day to see its bookings',
+                style: TextStyle(fontSize: 13, color: colors.textSecondary),
+              ),
             ],
           ),
         ),

@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../shared/models/room_payment_summary.dart';
+import '../../shared/widgets/responsive_wrap.dart';
 import '../config/config_cubit.dart';
 import '_web_download_stub.dart'
     if (dart.library.html) '_web_download_web.dart';
@@ -537,6 +538,82 @@ class _ReportBody extends StatelessWidget {
   String _fmt(double amount, int count) =>
       '₹${amountFmt.format(amount)} ($count)';
 
+  Widget _buildRoomCard(BuildContext context, RoomPaymentSummary room) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.border),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+        ),
+        child: ExpansionTile(
+          tilePadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          title: Text(
+            room.roomName,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: colors.textPrimary,
+            ),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _fmt(room.roomTotal, room.count),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.expand_more,
+                color: colors.textSecondary,
+              ),
+            ],
+          ),
+          children: [
+            Divider(height: 1, color: colors.border),
+            for (final dest in room.byDestination)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      dest.destinationName ?? 'Not specified',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: dest.destinationName == null
+                            ? colors.textHint
+                            : colors.textPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      _fmt(dest.amount, dest.count),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final grandTotalCount =
@@ -545,83 +622,16 @@ class _ReportBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        for (final room in roomRows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Container(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colors.border),
-              ),
-              child: Theme(
-                data: Theme.of(context).copyWith(
-                  dividerColor: Colors.transparent,
-                ),
-                child: ExpansionTile(
-                  tilePadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  title: Text(
-                    room.roomName,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _fmt(room.roomTotal, room.count),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.expand_more,
-                        color: colors.textSecondary,
-                      ),
-                    ],
-                  ),
-                  children: [
-                    Divider(height: 1, color: colors.border),
-                    for (final dest in room.byDestination)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              dest.destinationName ?? 'Not specified',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: dest.destinationName == null
-                                    ? colors.textHint
-                                    : colors.textPrimary,
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              _fmt(dest.amount, dest.count),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        // One card per room — independent, similarly-sized cards, so this
+        // reflows into a grid once there's room for more than one column
+        // instead of staying a single stretched-wide column on desktop.
+        ResponsiveWrap(
+          minItemWidth: 320,
+          spacing: 8,
+          children: [
+            for (final room in roomRows) _buildRoomCard(context, room),
+          ],
+        ),
         const SizedBox(height: 8),
         // Overall summary card
         Container(

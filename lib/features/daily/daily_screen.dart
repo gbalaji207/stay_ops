@@ -43,8 +43,17 @@ class DailyScreenState extends State<DailyScreen> {
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
-  int _visibleDays(BuildContext context) =>
-      MediaQuery.of(context).size.width < 600 ? 3 : 7;
+  // Phone keeps a 3-day strip, tablet the existing 7-day week; wide desktop
+  // windows get a 10-day strip so a laptop-width screen isn't just a 7-day
+  // week stretched thin (a plain calendar grid doesn't fit TwoPane or
+  // ResponsiveWrap — there's no independent secondary panel or repeating
+  // card to lay out — so this is the desktop-scaling analogue for it).
+  int _visibleDays(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    if (width < 600) return 3;
+    if (width < 1200) return 7;
+    return 10;
+  }
 
   List<Room> _rooms(BuildContext context) {
     final cfg = context.read<ConfigCubit>().state;

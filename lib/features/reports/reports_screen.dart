@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../shared/widgets/responsive_wrap.dart';
 
 class ReportsScreen extends StatelessWidget {
   const ReportsScreen({super.key});
@@ -27,36 +28,39 @@ class ReportsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _ReportCard(
-            icon: Icons.credit_card_outlined,
-            title: 'Payment Report',
-            subtitle: 'Room-wise payment breakdown',
-            colors: colors,
-            onTap: () => context.push('/reports/payment'),
-          ),
-          const SizedBox(height: 8),
-          _ReportCard(
-            icon: Icons.category_outlined,
-            title: 'Booking Type Report',
-            subtitle: 'Room-wise booking type breakdown',
-            colors: colors,
-            onTap: () => context.push('/reports/booking-type'),
-          ),
-          const SizedBox(height: 8),
-          _ReportCard(
-            icon: Icons.source_outlined,
-            title: 'Booking Source Report',
-            subtitle: 'Room-wise booking source breakdown',
-            colors: colors,
-            onTap: () => context.push('/reports/booking-source'),
-          ),
-          const SizedBox(height: 8),
-          _ReportCard(
-            icon: Icons.list_alt_outlined,
-            title: 'Bookings Report',
-            subtitle: 'All bookings with full financial detail',
-            colors: colors,
-            onTap: () => context.push('/reports/bookings'),
+          ResponsiveWrap(
+            minItemWidth: 280,
+            spacing: 8,
+            children: [
+              _ReportCard(
+                icon: Icons.credit_card_outlined,
+                title: 'Payment Report',
+                subtitle: 'Room-wise payment breakdown',
+                colors: colors,
+                onTap: () => context.push('/reports/payment'),
+              ),
+              _ReportCard(
+                icon: Icons.category_outlined,
+                title: 'Booking Type Report',
+                subtitle: 'Room-wise booking type breakdown',
+                colors: colors,
+                onTap: () => context.push('/reports/booking-type'),
+              ),
+              _ReportCard(
+                icon: Icons.source_outlined,
+                title: 'Booking Source Report',
+                subtitle: 'Room-wise booking source breakdown',
+                colors: colors,
+                onTap: () => context.push('/reports/booking-source'),
+              ),
+              _ReportCard(
+                icon: Icons.list_alt_outlined,
+                title: 'Bookings Report',
+                subtitle: 'All bookings with full financial detail',
+                colors: colors,
+                onTap: () => context.push('/reports/bookings'),
+              ),
+            ],
           ),
         ],
       ),
