@@ -224,6 +224,23 @@ class BookingRepository {
     return (rows as List).isNotEmpty;
   }
 
+  /// Calls the `get-booking-info-from-sf` edge function for the active
+  /// property. Returns null when Stay Flexi returns no booking. Throws
+  /// [FunctionException] on edge-function errors.
+  Future<Map<String, dynamic>?> fetchStayFlexiBooking(
+      String sfBookingId) async {
+    final response = await _client.functions.invoke(
+      'get-booking-info-from-sf',
+      body: {
+        'sfBookingId': sfBookingId,
+        'hotelId': AppConstants.sfHotelId,
+      },
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic>) return data;
+    return null;
+  }
+
   Future<void> updatePaymentDetails({
     required String groupId,
     required bool paymentReceived,

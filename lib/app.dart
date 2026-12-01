@@ -28,6 +28,7 @@ import 'features/settings/settings_cubit.dart';
 import 'features/settings/settings_repository.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/auth/pin_screen.dart';
+import 'features/booking/bulk/stay_flexi_bulk_screen.dart';
 import 'features/booking/wizard/booking_wizard_extras.dart';
 import 'features/booking/wizard/booking_wizard_screen.dart';
 import 'features/dashboard/screens/dashboard_screen.dart';
@@ -80,6 +81,10 @@ GoRouter _buildRouter(AuthCubit authCubit) {
           return BookingWizardScreen(
               extras: extras ?? const BookingWizardExtras());
         },
+      ),
+      GoRoute(
+        path: '/booking/bulk-sf',
+        builder: (_, _) => const StayFlexiBulkScreen(),
       ),
       GoRoute(
         path: '/payment/update',
