@@ -146,6 +146,34 @@ class _BookingsScreenState extends State<BookingsScreen> {
             ),
           ),
         ),
+        // Bulk Stay Flexi option
+        AnimatedOpacity(
+          opacity: _fabExpanded ? 1 : 0,
+          duration: const Duration(milliseconds: 175),
+          child: AnimatedSlide(
+            offset: _fabExpanded ? Offset.zero : const Offset(0, 0.4),
+            duration: const Duration(milliseconds: 175),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _FabOption(
+                colors: colors,
+                label: 'Stay Flexi (bulk)',
+                icon: Icons.playlist_add_rounded,
+                onTap: _fabExpanded
+                    ? () async {
+                        setState(() => _fabExpanded = false);
+                        if (!context.mounted) return;
+                        final saved =
+                            await context.push<bool>('/booking/bulk-sf');
+                        if ((saved ?? false) && context.mounted) {
+                          _refreshCalendars();
+                        }
+                      }
+                    : null,
+              ),
+            ),
+          ),
+        ),
         // Manual option
         AnimatedOpacity(
           opacity: _fabExpanded ? 1 : 0,
