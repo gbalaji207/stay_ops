@@ -14,7 +14,7 @@ import '../home/payment_update_extras.dart';
 import '../monthly/monthly_screen.dart';
 import 'daily_screen.dart';
 
-/// Combines the Week (Daily) and Month calendar views under a single
+/// Combines the Day, Week (Daily) and Month calendar views under a single
 /// "Bookings" nav tab.  The two screens live in an [IndexedStack] so their
 /// state (anchor date / selected month) is preserved across toggles.
 class BookingsScreen extends StatefulWidget {
@@ -25,9 +25,10 @@ class BookingsScreen extends StatefulWidget {
 }
 
 class _BookingsScreenState extends State<BookingsScreen> {
-  bool _showWeek = true;
+  _BookingsView _view = _BookingsView.week;
   bool _fabExpanded = false;
 
+  final _dayKey = GlobalKey<DailyScreenState>();
   final _dailyKey = GlobalKey<DailyScreenState>();
   final _monthlyKey = GlobalKey<MonthlyScreenState>();
 
@@ -35,6 +36,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
   /// [IndexedStack], so a booking added/updated from either FAB should be
   /// visible immediately regardless of which view the user switches to.
   void _refreshCalendars() {
+    _dayKey.currentState?.refreshData();
     _dailyKey.currentState?.refreshData();
     _monthlyKey.currentState?.refreshData();
   }
@@ -69,8 +71,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
     final toggle = _ViewToggle(
-      showWeek: _showWeek,
-      onToggle: (showWeek) => setState(() => _showWeek = showWeek),
+      selected: _view,
+      onChanged: (v) => setState(() => _view = v),
     );
 
     return Scaffold(
@@ -78,8 +80,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
         onTap: _fabExpanded ? () => setState(() => _fabExpanded = false) : null,
         behavior: HitTestBehavior.translucent,
         child: IndexedStack(
-          index: _showWeek ? 0 : 1,
+          index: _view.index,
           children: [
+            DailyScreen(
+                key: _dayKey, headerToggle: toggle, fixedVisibleDays: 1),
             DailyScreen(key: _dailyKey, headerToggle: toggle),
             MonthlyScreen(key: _monthlyKey, headerToggle: toggle),
           ],
@@ -425,18 +429,24 @@ class _FabOption extends StatelessWidget {
 
 // ─── Toggle widget ─────────────────────────────────────────────────────────────
 
-class _ViewToggle extends StatelessWidget {
-  const _ViewToggle({
-    required this.showWeek,
-    required this.onToggle,
-  });
+enum _BookingsView { day, week, month }
 
-  final bool showWeek;
-  final ValueChanged<bool> onToggle;
+class _ViewToggle extends StatelessWidget {
+  const _ViewToggle({required this.selected, required this.onChanged});
+
+  final _BookingsView selected;
+  final ValueChanged<_BookingsView> onChanged;
+
+  static const _labels = {
+    _BookingsView.day: 'Day',
+    _BookingsView.week: 'Week',
+    _BookingsView.month: 'Month',
+  };
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>()!;
+    final views = _BookingsView.values;
     return Container(
       height: 32,
       decoration: BoxDecoration(
@@ -447,27 +457,24 @@ class _ViewToggle extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _Segment(
-            label: 'Week',
-            selected: showWeek,
-            isLeft: true,
-            colors: colors,
-            onTap: () => onToggle(true),
-          ),
-          VerticalDivider(
-            width: 1,
-            thickness: 1,
-            color: colors.border,
-            indent: 6,
-            endIndent: 6,
-          ),
-          _Segment(
-            label: 'Month',
-            selected: !showWeek,
-            isLeft: false,
-            colors: colors,
-            onTap: () => onToggle(false),
-          ),
+          for (var i = 0; i < views.length; i++) ...[
+            if (i > 0)
+              VerticalDivider(
+                width: 1,
+                thickness: 1,
+                color: colors.border,
+                indent: 6,
+                endIndent: 6,
+              ),
+            _Segment(
+              label: _labels[views[i]]!,
+              selected: selected == views[i],
+              isFirst: i == 0,
+              isLast: i == views.length - 1,
+              colors: colors,
+              onTap: () => onChanged(views[i]),
+            ),
+          ],
         ],
       ),
     );
@@ -478,35 +485,32 @@ class _Segment extends StatelessWidget {
   const _Segment({
     required this.label,
     required this.selected,
-    required this.isLeft,
+    required this.isFirst,
+    required this.isLast,
     required this.colors,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
-  final bool isLeft;
+  final bool isFirst;
+  final bool isLast;
   final AppColors colors;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final radius = isLeft
-        ? const BorderRadius.only(
-            topLeft: Radius.circular(7),
-            bottomLeft: Radius.circular(7),
-          )
-        : const BorderRadius.only(
-            topRight: Radius.circular(7),
-            bottomRight: Radius.circular(7),
-          );
+    final radius = BorderRadius.horizontal(
+      left: Radius.circular(isFirst ? 7 : 0),
+      right: Radius.circular(isLast ? 7 : 0),
+    );
 
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeInOut,
-        width: 64,
+        width: 60,
         height: 32,
         decoration: BoxDecoration(
           color: selected ? colors.accentSubtle : Colors.transparent,

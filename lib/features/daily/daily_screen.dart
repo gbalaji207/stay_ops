@@ -16,7 +16,11 @@ import 'daily_repository.dart';
 // ─── DailyScreen ─────────────────────────────────────────────────────────────
 
 class DailyScreen extends StatefulWidget {
-  const DailyScreen({super.key, this.headerToggle});
+  const DailyScreen({super.key, this.headerToggle, this.fixedVisibleDays});
+
+  /// When set, overrides the responsive column count (e.g. `1` for the Day
+  /// view in [BookingsScreen]).
+  final int? fixedVisibleDays;
 
   /// Optional toggle widget injected by [BookingsScreen].
   /// When present it replaces the "Daily" title in the header row.
@@ -49,6 +53,7 @@ class DailyScreenState extends State<DailyScreen> {
   // ResponsiveWrap — there's no independent secondary panel or repeating
   // card to lay out — so this is the desktop-scaling analogue for it).
   int _visibleDays(BuildContext context) {
+    if (widget.fixedVisibleDays != null) return widget.fixedVisibleDays!;
     final width = MediaQuery.of(context).size.width;
     if (width < 600) return 3;
     if (width < 1200) return 7;
@@ -348,7 +353,9 @@ class _CalendarHeader extends StatelessWidget {
     final endStr = anchorDate.month == endDate.month
         ? DateFormat('d').format(endDate)
         : DateFormat('MMM d').format(endDate);
-    final rangeLabel = '$startStr – $endStr';
+    final rangeLabel = visibleDays == 1
+        ? DateFormat('EEE, MMM d').format(anchorDate)
+        : '$startStr – $endStr';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 8, 12),
