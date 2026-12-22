@@ -48,7 +48,7 @@ lib/
 │   │   ├── wizard/   # booking_wizard_screen, wizard_step1–4, booking_wizard_extras,
 │   │   │             # sf_booking_prefill, booking_group_input
 │   │   └── widgets/  # stay_flexi_search_dialog
-│   ├── daily/        # bookings_screen (Week/Month toggle host), daily_screen (calendar grid),
+│   ├── daily/        # bookings_screen (1D/3D/W/M toggle host), daily_screen, calendar_grid,
 │   │                 # daily_cubit, daily_repository, calendar_booking, room_day_status, day_booking_row
 │   ├── dashboard/
 │   │   ├── models/       # dashboard_summary (DashboardSummary, SourceBreakdown, DestinationBreakdown)
@@ -475,13 +475,15 @@ The `_aggregateCategory` private method in `ReportsCubit` handles grouping for b
 
 ---
 
-## Bookings Tab — Week/Month Toggle (`/bookings`)
+## Bookings Tab — 1D / 3D / W / M Toggle (`/bookings`)
 
-The "Bookings" nav tab hosts both the weekly calendar view and the monthly heatmap view behind a single `BookingsScreen` (`features/daily/bookings_screen.dart`).
+The "Bookings" nav tab hosts the 1-day, 3-day, week and month views behind a single `BookingsScreen` (`features/daily/bookings_screen.dart`).
 
 ### Architecture
 
-`BookingsScreen` is a `StatefulWidget` with `_showWeek` bool state. It renders an `IndexedStack` with `DailyScreen` (index 0) and `MonthlyScreen` (index 1). Both screens are mounted immediately so their state (anchor date / selected month) and cubit data are preserved across toggles — switching is instant with no re-fetch.
+`BookingsScreen` is a `StatefulWidget` holding a `_BookingsView` enum (`oneDay`, `threeDay`, `week`, `month`), default `threeDay`. It renders an `IndexedStack` indexed by `_view.index`, so the children must stay in enum order: three `DailyScreen`s (`fixedVisibleDays: 1`, `3`, `7`) and one `MonthlyScreen`. All four are mounted immediately, so each keeps its own anchor date / selected month and cubit data — switching is instant with no re-fetch. The flip side is that each `DailyScreen` has its own `DailyCubit` and loads its own range.
+
+Each child has a `GlobalKey`; `_refreshCalendars()` calls `refreshData()` on all four after a booking is added or a payment updated from the FABs. A new view needs its own key and a line there.
 
 The toggle widget (`_ViewToggle`) is built in `BookingsScreen.build` and injected into each child via the `headerToggle` parameter. Each screen renders it in place of its own title label:
 - `DailyScreen(headerToggle: ...)` → `_CalendarHeader` accepts an optional `titleWidget`; falls back to `Text('Daily')` when `null` (standalone use).
@@ -489,21 +491,21 @@ The toggle widget (`_ViewToggle`) is built in `BookingsScreen.build` and injecte
 
 ### Toggle design
 
-Pill-shaped container (`colors.surface` bg, `colors.border` border, `borderRadius: 8`, height 32). Two 64 px segments separated by a thin `VerticalDivider`. Selected segment: `colors.accentSubtle` bg + `colors.accent` w600 text. Unselected: transparent + `colors.textSecondary` w500 text. Transitions are `AnimatedContainer` + `AnimatedDefaultTextStyle` at 180 ms.
+Pill-shaped container (`colors.surface` bg, `colors.border` border, `borderRadius: 8`, height 32). Four 44 px segments (`1D`, `3D`, `W`, `M`) separated by thin `VerticalDivider`s. Selected segment: `colors.accentSubtle` bg + `colors.accent` w600 text. Unselected: transparent + `colors.textSecondary` w500 text. Transitions are `AnimatedContainer` + `AnimatedDefaultTextStyle` at 180 ms.
 
 ### Daily calendar layout
 ```
 Scaffold → SafeArea → Column
   _CalendarHeader   ← toggle (or "Daily" title) + prev/next arrows + date-range label (DatePicker tap)
-  header Row        ← "Rooms" label + day column headers (_DayHeader)
+  header Row        ← "Rooms" label + day column headers (CalendarDayHeader)
   Divider
   Expanded → Stack
-    SingleChildScrollView → _CalendarGrid   ← scrollable room rows
+    SingleChildScrollView → CalendarGrid    ← scrollable room rows (calendar_grid.dart)
     loading overlay (translucent + spinner, only while reloading)
 ```
 
-### Responsive columns
-`MediaQuery.of(context).size.width < 600 ? 3 : 7` — 3-day view on phone, 7-day on tablet/desktop.
+### Visible columns
+`DailyScreen._visibleDays` returns `fixedVisibleDays` when set, which `BookingsScreen` always does (1 / 3 / 7), so screen width does not change the day count there. Without it the count is responsive: 3 below 600 px, 7 below 1200 px, else 10. With 1 visible day the header label is a single date (`EEE, MMM d`) instead of a range.
 
 ### Key types
 
@@ -516,32 +518,32 @@ Scaffold → SafeArea → Column
 ### BlocProvider scoping
 `DailyScreen.build` creates the `BlocProvider` AND immediately calls `cubit.loadRange(...)` on the returned cubit reference — **never** via `ctx.read<DailyCubit>()` because `ctx` is the parent context (above the BlocProvider).
 
-### Lane algorithm (`_CalendarGrid._computeLanes`)
+### Lane algorithm (`CalendarGrid._computeLanes`)
 Bookings for the same room are grouped into horizontal lanes so time-overlapping ones don't collide. Overlap uses **datetime precision** when `checkInDatetime`/`checkOutDatetime` are present:
 ```dart
 return aDt.isBefore(bEnd) && bDt.isBefore(aEnd);   // exclusive-end
 ```
 Falls back to date-level overlap for legacy rows. Non-overlapping same-day bookings (e.g. 08:00–12:00 and 14:00–18:00) are placed in the **same lane** and render side-by-side.
 
-### Time-proportional chip positioning (`_RoomRow._positionedChip`)
+### Time-proportional chip positioning (`CalendarRoomRow._positionedChip`)
 Each chip is a `Positioned` widget inside a `Stack`. Position is computed from the full local datetimes via:
 ```dart
-static double _colFrac(DateTime localDt, DateTime anchorMidnight) =>
+double _colFrac(DateTime localDt, DateTime anchorMidnight) =>
     localDt.difference(anchorMidnight).inMinutes / (24.0 * 60.0);
 ```
 `startFrac * colWidth` = left edge; `endFrac * colWidth` = right edge. `colWidth` comes from a `LayoutBuilder` wrapping the grid column. Chips with no datetimes fall back to whole-column spans.
 
-### Adaptive chip content (`_BookingSpan`)
-`chipWidth` (computed pixels) is passed to `_BookingSpan`. The Container always has `clipBehavior: Clip.hardEdge`. Content thresholds:
+### Adaptive chip content (`CalendarBookingSpan`)
+`chipWidth` (computed pixels) is passed to `CalendarBookingSpan`. The Container always has `clipBehavior: Clip.hardEdge`. Content thresholds:
 - `< 22 px` → coloured bar only (no text)
 - `22–51 px` → customer name only
 - `≥ 52 px` → source logo + customer name
 
 ### OTA source logo assets
-`assets/images/` contains `go-mmt.png`, `goibibo.png`, `agoda.png`, `airbnb.png`. The `_SourceAvatar` widget maps lower-cased `sourceName` to these assets, falling back to a 2-letter text badge.
+`assets/images/` contains `go-mmt.png`, `goibibo.png`, `agoda.png`, `airbnb.png`. The `CalendarSourceAvatar` widget maps lower-cased `sourceName` to these assets, falling back to a 2-letter text badge.
 
 ### Skeleton loading
-`_DailyScreenState` caches `_lastRangeState`. While `DailyLoading` is active the grid re-renders the last loaded state with a translucent overlay, so room rows and headers stay visible during navigation.
+`DailyScreenState` caches `_lastRangeState`. While `DailyLoading` is active the grid re-renders the last loaded state with a translucent overlay, so room rows and headers stay visible during navigation.
 
 ### Date arithmetic rules
 - `anchorDate` is always **local midnight** (`DateTime(y, m, d)`) — never UTC.
