@@ -14,7 +14,7 @@ import '../home/payment_update_extras.dart';
 import '../monthly/monthly_screen.dart';
 import 'daily_screen.dart';
 
-/// Combines the Day, Week (Daily) and Month calendar views under a single
+/// Combines the 1-day, 3-day, week (Daily) and month calendar views under a single
 /// "Bookings" nav tab.  The two screens live in an [IndexedStack] so their
 /// state (anchor date / selected month) is preserved across toggles.
 class BookingsScreen extends StatefulWidget {
@@ -25,10 +25,11 @@ class BookingsScreen extends StatefulWidget {
 }
 
 class _BookingsScreenState extends State<BookingsScreen> {
-  _BookingsView _view = _BookingsView.week;
+  _BookingsView _view = _BookingsView.threeDay;
   bool _fabExpanded = false;
 
-  final _dayKey = GlobalKey<DailyScreenState>();
+  final _oneDayKey = GlobalKey<DailyScreenState>();
+  final _threeDayKey = GlobalKey<DailyScreenState>();
   final _dailyKey = GlobalKey<DailyScreenState>();
   final _monthlyKey = GlobalKey<MonthlyScreenState>();
 
@@ -36,7 +37,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
   /// [IndexedStack], so a booking added/updated from either FAB should be
   /// visible immediately regardless of which view the user switches to.
   void _refreshCalendars() {
-    _dayKey.currentState?.refreshData();
+    _oneDayKey.currentState?.refreshData();
+    _threeDayKey.currentState?.refreshData();
     _dailyKey.currentState?.refreshData();
     _monthlyKey.currentState?.refreshData();
   }
@@ -83,8 +85,11 @@ class _BookingsScreenState extends State<BookingsScreen> {
           index: _view.index,
           children: [
             DailyScreen(
-                key: _dayKey, headerToggle: toggle, fixedVisibleDays: 1),
-            DailyScreen(key: _dailyKey, headerToggle: toggle),
+                key: _oneDayKey, headerToggle: toggle, fixedVisibleDays: 1),
+            DailyScreen(
+                key: _threeDayKey, headerToggle: toggle, fixedVisibleDays: 3),
+            DailyScreen(
+                key: _dailyKey, headerToggle: toggle, fixedVisibleDays: 7),
             MonthlyScreen(key: _monthlyKey, headerToggle: toggle),
           ],
         ),
@@ -429,7 +434,7 @@ class _FabOption extends StatelessWidget {
 
 // ─── Toggle widget ─────────────────────────────────────────────────────────────
 
-enum _BookingsView { day, week, month }
+enum _BookingsView { oneDay, threeDay, week, month }
 
 class _ViewToggle extends StatelessWidget {
   const _ViewToggle({required this.selected, required this.onChanged});
@@ -438,9 +443,10 @@ class _ViewToggle extends StatelessWidget {
   final ValueChanged<_BookingsView> onChanged;
 
   static const _labels = {
-    _BookingsView.day: 'Day',
-    _BookingsView.week: 'Week',
-    _BookingsView.month: 'Month',
+    _BookingsView.oneDay: '1D',
+    _BookingsView.threeDay: '3D',
+    _BookingsView.week: 'W',
+    _BookingsView.month: 'M',
   };
 
   @override
@@ -510,7 +516,7 @@ class _Segment extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeInOut,
-        width: 60,
+        width: 44,
         height: 32,
         decoration: BoxDecoration(
           color: selected ? colors.accentSubtle : Colors.transparent,
